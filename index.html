@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Привіт від Ескулапа — точний час</title>
+<style>
+:root{--bg:#070b18;--card:rgba(255,255,255,.045);--bd:rgba(255,255,255,.09);--tx:#e9edff;--mut:#8f9bc4;--gold:#ffd166;--sky:#8ab4ff;--rose:#ff8fab}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);text-align:center;padding:2rem 1rem 3rem;
+background:radial-gradient(1200px 600px at 15% -10%,#24306b55,transparent 60%),radial-gradient(900px 500px at 110% 10%,#6b244f44,transparent 60%),var(--bg);background-attachment:fixed}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);margin:.2rem 0 .3rem;font-weight:800;letter-spacing:-.02em;
+background:linear-gradient(90deg,var(--gold),var(--rose),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-bottom:1.8rem;font-size:.95rem}
+.grid{display:grid;gap:1rem;max-width:880px;margin:0 auto;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:1.3rem 1.2rem;backdrop-filter:blur(10px);
+box-shadow:0 10px 40px -20px #000;animation:up .6s ease both}
+.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}.card:nth-child(4){animation-delay:.24s}
+.wide{grid-column:1/-1}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ttl{font-size:.75rem;text-transform:uppercase;letter-spacing:.14em;color:var(--mut);margin-bottom:.7rem}
+.lbl{color:var(--mut);font-size:.85rem;margin-top:.6rem}
+#t{font-size:clamp(2.6rem,9vw,4.2rem);font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 30px #ffd16655;line-height:1.1}
+#d{font-size:clamp(1.5rem,5vw,2rem);font-variant-numeric:tabular-nums;color:var(--sky)}
+#off{margin-top:1rem;font-size:1.2rem;font-weight:600}
+#acc,#geo,#sunlen,#gpsmsg,#moonmore{color:var(--mut);font-size:.85rem;margin-top:.35rem}
+#ip{font-size:1.15rem;font-variant-numeric:tabular-nums;word-break:break-all;font-weight:600}
+#sun{font-size:1.25rem;margin-top:.2rem;font-variant-numeric:tabular-nums}
+#moonico{font-size:3.4rem;line-height:1;filter:drop-shadow(0 0 14px #fff3)}
+#moonname{font-size:1.2rem;font-weight:600;margin-top:.4rem}
+.bar{height:6px;border-radius:6px;background:#ffffff14;margin:.7rem auto 0;max-width:220px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sky),#fff);width:0;transition:width 1s}
+button{margin-top:1rem;background:linear-gradient(135deg,#2a3a7a,#4a2a6a);color:var(--tx);border:1px solid #ffffff22;border-radius:999px;
+padding:.55rem 1.2rem;font-size:.95rem;cursor:pointer;transition:transform .15s,box-shadow .15s}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 20px -6px #8ab4ff88}
+footer{margin-top:2rem;color:#5d6890;font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>Привіт від Ескулапа ⚕️</h1>
+<div class="sub">Точний час, твоє місце, Сонце і Місяць</div>
+<div class="grid">
+<div class="card wide">
+<div class="ttl">⏱ Точний київський час</div>
+<div id="t">--:--:--.-</div>
+<div class="lbl">Годинник твого пристрою</div>
+<div id="d">--:--:--.-</div>
+<div id="off">Вимірюю…</div>
+<div id="acc"></div>
+<button id="again">Виміряти ще раз</button>
+</div>
+<div class="card">
+<div class="ttl">🌐 Твоя IP-адреса</div>
+<div id="ip">…</div>
+<div id="geo"></div>
+</div>
+<div class="card">
+<div class="ttl">☀️ Сонце сьогодні <span id="sunplace"></span></div>
+<div id="sun">…</div>
+<div id="sunlen"></div>
+<button id="gps">📍 Моє місце (GPS)</button>
+<div id="gpsmsg"></div>
+</div>
+<div class="card">
+<div class="ttl">🌙 Фаза Місяця</div>
+<div id="moonico">🌑</div>
+<div id="moonname">…</div>
+<div class="bar"><i id="moonbar"></i></div>
+<div id="moonmore"></div>
+</div>
+</div>
+<footer>vilucyk · Hugging Face Static Space</footer>
+<script>
+document.getElementById('gps').onclick=function(){
+  const m=document.getElementById('gpsmsg');
+  if(!navigator.geolocation){m.textContent='Браузер не підтримує геолокацію';return;}
+  m.textContent='Визначаю місце…';
+  navigator.geolocation.getCurrentPosition(function(p){
+    const la=p.coords.latitude, lo=p.coords.longitude;
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    showSun(la,lo,tz,'GPS '+la.toFixed(3)+', '+lo.toFixed(3));
+    m.textContent='✅ За GPS, точність ±'+Math.round(p.coords.accuracy)+' м';
+  },function(e){
+    m.textContent=e.code===1?'Доступ до геолокації не надано':'Не вдалося визначити місце';
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+};
+</script>
+<script>
+function sunTimes(date,lat,lng){
+  const rad=Math.PI/180,dayMs=864e5,J1970=2440588,J2000=2451545,e=rad*23.4397,J0=0.0009;
+  const toDays=d=>d/dayMs-0.5+J1970-J2000, fromJ=j=>(j+0.5-J1970)*dayMs;
+  const lw=rad*-lng,phi=rad*lat,d=toDays(date.getTime());
+  const n=Math.round(d-J0-lw/(2*Math.PI));
+  const ds=J0+lw/(2*Math.PI)+n;
+  const M=rad*(357.5291+0.98560028*ds);
+  const C=rad*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M));
+  const L=M+C+rad*102.9372+Math.PI;
+  const dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const Jnoon=J2000+ds+0.0053*Math.sin(M)-0.0069*Math.sin(2*L);
+  const cosw=(Math.sin(-0.833*rad)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec));
+  if(cosw>1) return {polar:'night',noon:fromJ(Jnoon)}; if(cosw<-1) return {polar:'day',noon:fromJ(Jnoon)};
+  const w=Math.acos(cosw);
+  const Jset=J2000+(J0+(w+lw)/(2*Math.PI)+n)+0.0053*Math.sin(M)-0.0069*Math.sin(2*L);
+  const Jrise=Jnoon-(Jset-Jnoon);
+  return {rise:fromJ(Jrise),set:fromJ(Jset),noon:fromJ(Jnoon)};
+}
+
+function showSun(lat,lon,tz,place){
+  const r=sunTimes(new Date(),lat,lon);
+  const f=x=>new Date(x).toLocaleTimeString('uk-UA',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false});
+  document.getElementById('sunplace').textContent='('+place+')';
+  if(r.polar){document.getElementById('sun').textContent=r.polar==='day'?'☀️ Полярний день':'🌑 Полярна ніч';return;}
+  document.getElementById('sun').textContent='🌅 '+f(r.rise)+'   ☀️ '+f(r.noon)+'   🌇 '+f(r.set);
+  const m=Math.round((r.set-r.rise)/60000);
+  document.getElementById('sunlen').textContent='схід · полудень · захід, світловий день '+Math.floor(m/60)+' год '+(m%60)+' хв';
+}
+</script>
+<script>
+let lo=-Infinity, hi=Infinity, n=0, offset=null;
+const fmt=ms=>{const s=new Date(ms).toLocaleTimeString('uk-UA',{timeZone:'Europe/Kyiv',hour12:false});return s+'.'+Math.floor((((ms%1000)+1000)%1000)/100);};
+async function sample(){
+  const t0=performance.timeOrigin+performance.now();
+  const r=await fetch(location.pathname+'?_='+Math.random(),{method:'HEAD',cache:'no-store'});
+  const t1=performance.timeOrigin+performance.now();
+  const h=r.headers.get('Date'); if(!h) return false;
+  const s=Date.parse(h);
+  const nlo=Math.max(lo,s-t1), nhi=Math.min(hi,s+1000-t0);
+  if(nlo>nhi){lo=s-t1;hi=s+1000-t0;} else {lo=nlo;hi=nhi;}
+  n++; return true;
+}
+function show(){
+  if(!isFinite(lo)||!isFinite(hi)) return;
+  offset=(lo+hi)/2; const err=(hi-lo)/2; const a=Math.abs(offset)/1000;
+  const el=document.getElementById('off');
+  if(Math.abs(offset)<=Math.max(err,100)) {el.textContent='✅ Годинник точний'; el.style.color='#6be38a';}
+  else if(offset>0){el.textContent='⏪ Твій годинник відстає на '+a.toFixed(2)+' с'; el.style.color='#ff8a7a';}
+  else {el.textContent='⏩ Твій годинник поспішає на '+a.toFixed(2)+' с'; el.style.color='#ffb86b';}
+  document.getElementById('acc').textContent='точність ±'+(err/1000).toFixed(2)+' с, вимірів: '+n;
+}
+async function measure(){
+  lo=-Infinity;hi=Infinity;n=0;document.getElementById('off').textContent='Вимірюю…';document.getElementById('off').style.color='';
+  for(let i=0;i<12;i++){
+    try{await sample();show();}catch(e){}
+    await new Promise(r=>setTimeout(r,150+Math.random()*700));
+  }
+  if(n===0) document.getElementById('off').textContent='Не вдалося отримати час сервера';
+}
+function tick(){
+  const now=Date.now();
+  document.getElementById('d').textContent=fmt(now);
+  document.getElementById('t').textContent=offset===null?'--:--:--.-':fmt(now+offset);
+  requestAnimationFrame(tick);
+}
+document.getElementById('again').onclick=measure;
+async function ip(){
+  const el=document.getElementById('ip'), g=document.getElementById('geo');
+  try{const r=await fetch('https://ipwho.is/');const j=await r.json();
+    if(j.success!==false&&j.ip){el.textContent=j.ip;g.textContent=[j.flag&&j.flag.emoji,j.city,j.country,j.connection&&j.connection.isp].filter(Boolean).join(' · ');
+      if(typeof j.latitude==='number'){showSun(j.latitude,j.longitude,(j.timezone&&j.timezone.id)||'Europe/Kyiv',j.city||j.country||'твоє місце');}else{showSun(50.3116,34.8988,'Europe/Kyiv','Охтирка');}
+      return;}}catch(e){}
+  showSun(50.3116,34.8988,'Europe/Kyiv','Охтирка');
+  try{const r=await fetch('https://api.ipify.org?format=json');const j=await r.json();el.textContent=j.ip;}catch(e){el.textContent='не вдалося визначити';}
+}
+tick(); measure(); ip();
+</script>
+<script>
+(function(){
+const P=29.530588853, ref=Date.UTC(2000,0,6,18,14)/864e5;
+const now=Date.now()/864e5;
+let age=((now-ref)%P+P)%P;
+const ill=(1-Math.cos(2*Math.PI*age/P))/2;
+const names=[['🌑','Молодик'],['🌒','Молодий місяць'],['🌓','Перша чверть'],['🌔','Прибуваючий місяць'],['🌕','Повня'],['🌖','Спадаючий місяць'],['🌗','Остання чверть'],['🌘','Старий місяць']];
+const i=Math.floor((age/P*8)+.5)%8;
+document.getElementById('moonico').textContent=names[i][0];
+document.getElementById('moonname').textContent=names[i][1];
+setTimeout(()=>document.getElementById('moonbar').style.width=(ill*100).toFixed(0)+'%',300);
+const fmt=d=>new Date(d*864e5).toLocaleDateString('uk-UA',{day:'numeric',month:'long',timeZone:'Europe/Kyiv'});
+let full=now+((P/2-age+P)%P), nw=now+(P-age);
+document.getElementById('moonmore').textContent='Освітлено '+(ill*100).toFixed(0)+'% · вік '+age.toFixed(1)+' дн · повня '+fmt(full)+' · молодик '+fmt(nw);
+})();
+</script>
+</body>
+</html>
